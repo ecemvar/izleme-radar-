@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b0f17" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="İzleme Radarı" />
+  <title>İzleme Radarı — Platformlara Göre Dizi &amp; Film Puan Sıralaması</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0b0f17;
+      color: #f1f5f9;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased pb-24 sm:pb-12">
+  <!-- Üst Başlık -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-[#0b0f17]/90 backdrop-blur">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <div class="flex h-16 items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-400 text-slate-950 shadow-sm">
+            <i data-lucide="clapperboard" class="h-5 w-5"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 class="truncate text-base font-extrabold tracking-tight text-white sm:text-lg">
+              İzleme Radarı
+            </h1>
+            <p class="truncate text-[11px] font-medium text-slate-400">
+              Platformlarda puanına göre dizi &amp; film sıralaması
+            </p>
+          </div>
+        </div>
+
+        <!-- Masaüstü Sekmeler -->
+        <nav class="hidden md:flex items-center gap-1 rounded-xl bg-slate-900 p-1 border border-slate-800">
+          <button type="button" data-tab="rankings" class="desk-tab rounded-lg px-3 py-1.5 text-xs font-semibold transition">Sıralama</button>
+          <button type="button" data-tab="platforms" class="desk-tab rounded-lg px-3 py-1.5 text-xs font-semibold transition">Platformlar</button>
+          <button type="button" data-tab="watchlist" class="desk-tab inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition">
+            İzleme Listem
+            <span id="deskWatchBadge" class="hidden rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-slate-950">0</span>
+          </button>
+          <button type="button" data-tab="watched" class="desk-tab rounded-lg px-3 py-1.5 text-xs font-semibold transition">İzlediklerim</button>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="relative">
+            <button
+              id="menuBtn"
+              type="button"
+              class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-slate-300 transition hover:bg-slate-800"
+              aria-label="Menü"
+            >
+              <i data-lucide="more-vertical" class="h-4 w-4"></i>
+            </button>
+            <div id="dataMenu" class="hidden absolute right-0 mt-2 w-52 origin-top-right rounded-2xl border border-slate-700 bg-slate-900 p-1.5 shadow-2xl z-40">
+              <button id="exportJsonBtn" type="button" class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium text-slate-200 hover:bg-slate-800">
+                <i data-lucide="download" class="h-4 w-4 text-amber-400"></i>
+                Listeyi Yedekle (JSON)
+              </button>
+              <label class="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium text-slate-200 hover:bg-slate-800">
+                <i data-lucide="upload" class="h-4 w-4 text-emerald-400"></i>
+                Yedek Yükle (JSON)
+                <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+              </label>
+              <div class="my-1 border-t border-slate-800"></div>
+              <button id="resetDataBtn" type="button" class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium text-slate-400 hover:bg-slate-800 hover:text-white">
+                <i data-lucide="rotate-ccw" class="h-4 w-4"></i>
+                Varsayılan Listeye Dön
+              </button>
+            </div>
+          </div>
+
+          <button
+            id="addTitleBtn"
+            type="button"
+            class="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-3.5 py-2 text-xs font-bold text-slate-950 transition hover:bg-amber-300"
+          >
+            <i data-lucide="plus" class="h-4 w-4"></i>
+            Yapım Ekle
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-6xl px-4 py-5 sm:px-6 space-y-5">
+    <!-- Filtre Alanı -->
+    <section id="filterSection" class="space-y-3">
+      <!-- Platform Çipleri -->
+      <div id="platformChips" class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar"></div>
+
+      <!-- Arama + Tür + Puan + Sıralama -->
+      <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-12">
+        <div class="relative lg:col-span-4">
+          <i data-lucide="search" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"></i>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Dizi, film veya tür ara..."
+            class="w-full rounded-xl border border-slate-800 bg-slate-900 py-2.5 pl-10 pr-8 text-sm text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/20"
+          />
+          <button id="clearSearchBtn" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-slate-400 hover:text-white">
+            <i data-lucide="x" class="h-4 w-4"></i>
+          </button>
+        </div>
+
+        <div class="flex rounded-xl border border-slate-800 bg-slate-900 p-1 lg:col-span-2">
+          <button type="button" data-kind="all" class="kind-btn flex-1 rounded-lg py-1.5 text-xs font-semibold transition">Tümü</button>
+          <button type="button" data-kind="Dizi" class="kind-btn flex-1 rounded-lg py-1.5 text-xs font-semibold transition">Dizi</button>
+          <button type="button" data-kind="Film" class="kind-btn flex-1 rounded-lg py-1.5 text-xs font-semibold transition">Film</button>
+        </div>
+
+        <select id="genreSelect" class="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2.5 text-xs font-semibold text-slate-200 focus:border-amber-400 focus:outline-none lg:col-span-2">
+          <option value="">Tüm Türler</option>
+        </select>
+
+        <select id="minRatingSelect" class="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2.5 text-xs font-semibold text-slate-200 focus:border-amber-400 focus:outline-none lg:col-span-2">
+          <option value="0">Tüm Puanlar</option>
+          <option value="9.0">9.0 ve üzeri</option>
+          <option value="8.8">8.8 ve üzeri</option>
+          <option value="8.5">8.5 ve üzeri</option>
+          <option value="8.0">8.0 ve üzeri</option>
+        </select>
+
+        <select id="sortSelect" class="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2.5 text-xs font-semibold text-slate-200 focus:border-amber-400 focus:outline-none lg:col-span-2">
+          <option value="rating_desc">Puan: Yüksek → Düşük</option>
+          <option value="rating_asc">Puan: Düşük → Yüksek</option>
+          <option value="year_desc">Yıl: Yeni → Eski</option>
+          <option value="title_asc">İsim: A → Z</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- İçerik -->
+    <section id="contentArea"></section>
+
+    <!-- Kısa Şeffaflık Notu -->
+    <footer class="pt-2 text-center text-[11px] leading-relaxed text-slate-500">
+      IMDb puanları ve Türkiye yayın platformu eşleştirmeleri başlangıç kataloğu olarak eklenmiştir; platform katalogları zamanla değişebilir. <strong>Yapım Ekle</strong> ile kendi listenizi ve kişisel puanlarınızı güncelleyebilirsiniz.
+    </footer>
+  </main>
+
+  <!-- Detay Modalı -->
+  <div id="detailOverlay" class="hidden fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true">
+    <div class="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-slate-700 bg-slate-900 shadow-2xl sm:rounded-3xl">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-800 px-5 py-4">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="dKindBadge" class="rounded-md bg-slate-800 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-300"></span>
+            <span id="dPlatformBadge" class="rounded-full px-2.5 py-0.5 text-[11px] font-bold"></span>
+          </div>
+          <h2 id="dTitle" class="mt-2 text-xl font-extrabold text-white"></h2>
+          <p id="dYear" class="text-xs text-slate-400"></p>
+        </div>
+        <button id="closeDetailBtn" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white">
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </div>
+
+      <div id="detailBody" class="flex-1 overflow-y-auto px-5 py-5 space-y-5 scrollbar-thin"></div>
+
+      <div class="flex items-center justify-between gap-2 border-t border-slate-800 bg-slate-950/60 px-5 py-3">
+        <div class="flex items-center gap-1.5">
+          <button id="dWatchlistBtn" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-700">
+            <i data-lucide="bookmark" class="h-3.5 w-3.5"></i>
+            <span>Listeye Ekle</span>
+          </button>
+          <button id="dWatchedBtn" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-700">
+            <i data-lucide="check" class="h-3.5 w-3.5"></i>
+            <span>İzledim</span>
+          </button>
+        </div>
+        <button id="dDeleteBtn" type="button" class="rounded-xl border border-rose-900/60 bg-rose-950/40 p-2 text-rose-400 hover:bg-rose-900/50" title="Listeden sil">
+          <i data-lucide="trash-2" class="h-4 w-4"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Yapım Ekle Modalı -->
+  <div id="addModal" class="hidden fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true">
+    <div class="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-slate-700 bg-slate-900 shadow-2xl sm:rounded-3xl">
+      <div class="flex items-center justify-between border-b border-slate-800 px-5 py-4">
+        <h2 class="text-base font-extrabold text-white">Yeni Dizi / Film Ekle</h2>
+        <button id="closeAddModalBtn" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white">
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </div>
+
+      <form id="addForm" class="flex-1 overflow-y-auto px-5 py-4 space-y-4 scrollbar-thin">
+        <div>
+          <label for="fTitle" class="mb-1 block text-xs font-semibold text-slate-300">Yapım Adı *</label>
+          <input id="fTitle" type="text" required placeholder="Örn: Oppenheimer" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="fKind" class="mb-1 block text-xs font-semibold text-slate-300">Tür *</label>
+            <select id="fKind" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none">
+              <option value="Dizi">Dizi</option>
+              <option value="Film">Film</option>
+            </select>
+          </div>
+          <div>
+            <label for="fPlatform" class="mb-1 block text-xs font-semibold text-slate-300">Platform *</label>
+            <select id="fPlatform" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"></select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="fRating" class="mb-1 block text-xs font-semibold text-slate-300">IMDb Puanı (1–10) *</label>
+            <input id="fRating" type="number" step="0.1" min="1" max="10" required placeholder="8.5" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none" />
+          </div>
+          <div>
+            <label for="fYear" class="mb-1 block text-xs font-semibold text-slate-300">Yıl *</label>
+            <input id="fYear" type="text" required placeholder="2024" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label for="fGenres" class="mb-1 block text-xs font-semibold text-slate-300">Kategoriler (virgülle ayırın)</label>
+          <input id="fGenres" type="text" placeholder="Dram, Bilim Kurgu" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none" />
+        </div>
+
+        <div>
+          <label for="fSummary" class="mb-1 block text-xs font-semibold text-slate-300">Kısa Açıklama / Not</label>
+          <textarea id="fSummary" rows="3" placeholder="Neden izlemek istiyorsunuz?" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"></textarea>
+        </div>
+      </form>
+
+      <div class="flex items-center justify-end gap-2 border-t border-slate-800 bg-slate-950/60 px-5 py-3.5">
+        <button id="cancelAddModalBtn" type="button" class="rounded-xl border border-slate-700 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800">Vazgeç</button>
+        <button type="submit" form="addForm" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300">Listeye Ekle</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Onay Modalı -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" role="alertdialog" aria-modal="true">
+    <div class="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
+      <h3 id="confirmTitle" class="text-sm font-bold text-white">Emin misiniz?</h3>
+      <p id="confirmMsg" class="mt-1.5 text-xs text-slate-400"></p>
+      <div class="mt-5 flex justify-end gap-2">
+        <button id="confirmCancelBtn" type="button" class="rounded-xl border border-slate-700 px-3.5 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800">Vazgeç</button>
+        <button id="confirmOkBtn" type="button" class="rounded-xl bg-rose-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-rose-500">Onayla</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobil Alt Menü -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 flex items-center justify-around border-t border-slate-800 bg-[#0b0f17]/95 px-2 py-2 backdrop-blur md:hidden">
+    <button type="button" data-tab="rankings" class="mob-tab flex flex-col items-center gap-0.5 rounded-xl px-3 py-1 text-[11px] font-medium">
+      <i data-lucide="trophy" class="h-5 w-5"></i>
+      <span>Sıralama</span>
+    </button>
+    <button type="button" data-tab="platforms" class="mob-tab flex flex-col items-center gap-0.5 rounded-xl px-3 py-1 text-[11px] font-medium">
+      <i data-lucide="bar-chart-3" class="h-5 w-5"></i>
+      <span>Platformlar</span>
+    </button>
+    <button type="button" id="mobileAddBtn" class="flex h-11 w-11 items-center justify-center rounded-full bg-amber-400 text-slate-950 shadow-lg">
+      <i data-lucide="plus" class="h-6 w-6"></i>
+    </button>
+    <button type="button" data-tab="watchlist" class="mob-tab relative flex flex-col items-center gap-0.5 rounded-xl px-3 py-1 text-[11px] font-medium">
+      <i data-lucide="bookmark" class="h-5 w-5"></i>
+      <span>Listem</span>
+      <span id="mobWatchBadge" class="hidden absolute right-1.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-400 px-1 text-[9px] font-bold text-slate-950">0</span>
+    </button>
+    <button type="button" data-tab="watched" class="mob-tab flex flex-col items-center gap-0.5 rounded-xl px-3 py-1 text-[11px] font-medium">
+      <i data-lucide="check-circle-2" class="h-5 w-5"></i>
+      <span>İzledim</span>
+    </button>
+  </nav>
+
+  <div id="toastContainer" class="fixed bottom-20 right-4 z-[70] flex flex-col gap-2 sm:bottom-5"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'izleme_radari_v1';
+
+      const PLATFORMS = [
+        'Netflix',
+        'Max / BluTV',
+        'Prime Video',
+        'Disney+',
+        'Apple TV+',
+        'Exxen',
+        'Gain'
+      ];
+
+      const PLATFORM_STYLES = {
+        'Netflix': { badge: 'bg-red-500/15 text-red-400 border border-red-500/30', bar: 'bg-red-500' },
+        'Max / BluTV': { badge: 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/30', bar: 'bg-indigo-500' },
+        'Prime Video': { badge: 'bg-sky-500/15 text-sky-300 border border-sky-500/30', bar: 'bg-sky-500' },
+        'Disney+': { badge: 'bg-blue-500/15 text-blue-300 border border-blue-500/30', bar: 'bg-blue-500' },
+        'Apple TV+': { badge: 'bg-slate-200/15 text-slate-200 border border-slate-400/30', bar: 'bg-slate-300' },
+        'Exxen': { badge: 'bg-amber-500/15 text-amber-300 border border-amber-500/30', bar: 'bg-amber-400' },
+        'Gain': { badge: 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30', bar: 'bg-emerald-500' }
+      };
+
+      const SEED_CATALOG = [
+        // Diziler
+        { id: 's1', title: 'Breaking Bad', kind: 'Dizi', platform: 'Netflix', rating: 9.5, year: '2008–2013', sortYear: 2008, genres: ['Suç', 'Dram'], summary: 'Kimya öğretmeni Walter White ile eski öğrencisinin suç dünyasındaki yükseliş ve çöküş hikâyesi.' },
+        { id: 's2', title: 'Chernobyl', kind: 'Dizi', platform: 'Max / BluTV', rating: 9.3, year: '2019', sortYear: 2019, genres: ['Dram', 'Tarih', 'Gerilim'], summary: 'Nisan 1986’da Çernobil nükleer felaketinin perde arkasını anlatan 5 bölümlük mini dizi.' },
+        { id: 's3', title: 'Avatar: The Last Airbender', kind: 'Dizi', platform: 'Netflix', rating: 9.3, year: '2005–2008', sortYear: 2005, genres: ['Animasyon', 'Macera'], summary: 'Dört elementi kontrol edebilen genç Avatar Aang’in dünyada dengeyi sağlama yolculuğu.' },
+        { id: 's4', title: 'The Wire', kind: 'Dizi', platform: 'Max / BluTV', rating: 9.3, year: '2002–2008', sortYear: 2002, genres: ['Suç', 'Dram'], summary: 'Baltimore sokaklarını hem kolluk kuvvetleri hem de suç ağları gözünden inceleyen kült seri.' },
+        { id: 's5', title: 'The Sopranos', kind: 'Dizi', platform: 'Max / BluTV', rating: 9.2, year: '1999–2007', sortYear: 1999, genres: ['Suç', 'Dram'], summary: 'Mafya lideri Tony Soprano’nun aile yaşamı ve suç dünyası arasındaki denge mücadelesi.' },
+        { id: 's6', title: 'Game of Thrones', kind: 'Dizi', platform: 'Max / BluTV', rating: 9.2, year: '2011–2019', sortYear: 2011, genres: ['Fantastik', 'Dram'], summary: 'Westeros’taki soylu ailelerin Demir Taht için verdiği kanlı mücadele.' },
+        { id: 's7', title: 'Leyla ile Mecnun', kind: 'Dizi', platform: 'Exxen', rating: 9.1, year: '2011–2021', sortYear: 2011, genres: ['Komedi', 'Absürt'], summary: 'Absürt mizahı ve unutulmaz karakterleriyle Türk televizyonunun en sevilen kült dizilerinden biri.' },
+        { id: 's8', title: 'Better Call Saul', kind: 'Dizi', platform: 'Netflix', rating: 9.0, year: '2015–2022', sortYear: 2015, genres: ['Suç', 'Dram'], summary: 'Breaking Bad öncesi dönemde avukat Jimmy McGill’in Saul Goodman’a dönüşüm hikâyesi.' },
+        { id: 's9', title: 'Arcane', kind: 'Dizi', platform: 'Netflix', rating: 9.0, year: '2021–2024', sortYear: 2021, genres: ['Animasyon', 'Bilim Kurgu'], summary: 'Piltover ve Zaun şehirleri arasındaki gerilimde iki kız kardeşin kopuşu.' },
+        { id: 's10', title: 'The Office', kind: 'Dizi', platform: 'Prime Video', rating: 9.0, year: '2005–2013', sortYear: 2005, genres: ['Komedi'], summary: 'Dunder Mifflin kâğıt şirketinin Scranton şubesinde geçen belgesel tadında komedi.' },
+        { id: 's11', title: 'Şahsiyet', kind: 'Dizi', platform: 'Gain', rating: 8.9, year: '2018–2024', sortYear: 2018, genres: ['Suç', 'Gerilim', 'Gizem'], summary: 'Emekli adliye katibi Agâh Beyoğlu’nun unutkanlık teşhisi sonrası başlattığı hesaplaşma.' },
+        { id: 's12', title: 'Fargo', kind: 'Dizi', platform: 'Prime Video', rating: 8.9, year: '2014–', sortYear: 2014, genres: ['Suç', 'Dram'], summary: 'Her sezon farklı bir suç hikâyesi ve kara mizah dozu yüksek karakterlerle antoloji serisi.' },
+        { id: 's13', title: 'Succession', kind: 'Dizi', platform: 'Max / BluTV', rating: 8.8, year: '2018–2023', sortYear: 2018, genres: ['Dram', 'Kara Komedi'], summary: 'Medya imparatoru Roy ailesinin miras ve güç savaşını keskin diyaloglarla işler.' },
+        { id: 's14', title: 'Behzat Ç.', kind: 'Dizi', platform: 'Max / BluTV', rating: 8.8, year: '2010–2019', sortYear: 2010, genres: ['Polisiye', 'Dram'], summary: 'Ankara Cinayet Büro Başkomiseri Behzat Ç. ve ekibinin gerçekçi polisiye hikâyeleri.' },
+        { id: 's15', title: 'Narcos', kind: 'Dizi', platform: 'Netflix', rating: 8.8, year: '2015–2017', sortYear: 2015, genres: ['Suç', 'Biyografi'], summary: 'Kolombiya uyuşturucu kartellerinin ve Pablo Escobar’ın gerçek olaylara dayalı öyküsü.' },
+        { id: 's16', title: 'Dark', kind: 'Dizi', platform: 'Netflix', rating: 8.7, year: '2017–2020', sortYear: 2017, genres: ['Bilim Kurgu', 'Gizem'], summary: 'Küçük bir Alman kasabasında kaybolan çocuklar ve dört aileyi bağlayan zaman döngüsü.' },
+        { id: 's17', title: 'Peaky Blinders', kind: 'Dizi', platform: 'Netflix', rating: 8.7, year: '2013–2022', sortYear: 2013, genres: ['Suç', 'Dram'], summary: 'Birinci Dünya Savaşı sonrası Birmingham’da Shelby ailesinin yükselişi.' },
+        { id: 's18', title: 'Fleabag', kind: 'Dizi', platform: 'Prime Video', rating: 8.7, year: '2016–2019', sortYear: 2016, genres: ['Komedi', 'Dram'], summary: 'Londra’da yaşayan zeki ama dağınık bir kadının dördüncü duvarı yıkan trajikomik hikâyesi.' },
+        { id: 's19', title: 'Ted Lasso', kind: 'Dizi', platform: 'Apple TV+', rating: 8.7, year: '2020–', sortYear: 2020, genres: ['Komedi', 'Spor'], summary: 'İngiliz futbol takımını çalıştırmak üzere atanan iyimser Amerikan koçun hikâyesi.' },
+        { id: 's20', title: 'Invincible', kind: 'Dizi', platform: 'Prime Video', rating: 8.7, year: '2021–', sortYear: 2021, genres: ['Animasyon', 'Aksiyon'], summary: 'Dünyanın en güçlü süper kahramanının oğlu olan Mark’ın karanlık gerçeklerle yüzleşmesi.' },
+        { id: 's21', title: 'Gibi', kind: 'Dizi', platform: 'Exxen', rating: 8.7, year: '2021–', sortYear: 2021, genres: ['Komedi', 'Absürt'], summary: 'Yılmaz ve İlkkan’ın sıradan günleri büyük krizlere dönüştüren absürt maceraları.' },
+        { id: 's22', title: 'Shogun', kind: 'Dizi', platform: 'Disney+', rating: 8.6, year: '2024–2026', sortYear: 2024, genres: ['Tarih', 'Dram'], summary: '1600’lü yıllar Japonya’sında feodal güç savaşlarını anlatan görkemli dönem draması.' },
+        { id: 's23', title: 'Stranger Things', kind: 'Dizi', platform: 'Netflix', rating: 8.6, year: '2016–2025', sortYear: 2016, genres: ['Bilim Kurgu', 'Gerilim'], summary: '1980’lerde Hawkins kasabasında açılan gizemli geçit ve bir grup arkadaşın mücadelesi.' },
+        { id: 's24', title: 'Severance', kind: 'Dizi', platform: 'Apple TV+', rating: 8.6, year: '2022–', sortYear: 2022, genres: ['Bilim Kurgu', 'Gerilim'], summary: 'İş ve özel hayat anılarının cerrahi olarak ayrıldığı gizemli bir şirket çalışanları.' },
+        { id: 's25', title: 'The Boys', kind: 'Dizi', platform: 'Prime Video', rating: 8.5, year: '2019–2026', sortYear: 2019, genres: ['Aksiyon', 'Kara Komedi'], summary: 'Güçlerini kötüye kullanan süper kahramanlara karşı sıradan insanların sert mücadelesi.' },
+        { id: 's26', title: 'The Bear', kind: 'Dizi', platform: 'Disney+', rating: 8.5, year: '2022–', sortYear: 2022, genres: ['Dram', 'Komedi'], summary: 'Genç bir şefin aile restoranını ayakta tutma çabası ve yüksek tempolu mutfak kaosu.' },
+        { id: 's27', title: 'Bir Başkadır', kind: 'Dizi', platform: 'Netflix', rating: 8.5, year: '2020', sortYear: 2020, genres: ['Dram'], summary: 'İstanbul’un farklı sosyo-kültürel çevrelerinden insanların kesişen hayatları.' },
+        { id: 's28', title: 'The Last of Us', kind: 'Dizi', platform: 'Max / BluTV', rating: 8.4, year: '2023–', sortYear: 2023, genres: ['Dram', 'Bilim Kurgu'], summary: 'Mantar salgını sonrası harap olmuş Amerika’da Joel ve Ellie’nin hayatta kalma yolculuğu.' },
+        { id: 's29', title: 'Fallout', kind: 'Dizi', platform: 'Prime Video', rating: 8.3, year: '2024–', sortYear: 2024, genres: ['Bilim Kurgu', 'Aksiyon'], summary: 'Nükleer felaketten iki yüz yıl sonra sığınaklardan çıkanların çorak dünya macerası.' },
+        // Filmler
+        { id: 'm1', title: 'The Shawshank Redemption', kind: 'Film', platform: 'Netflix', rating: 9.3, year: '1994', sortYear: 1994, genres: ['Dram', 'Suç'], summary: 'Haksız yere hapsedilen Andy Dufresne’in umut, dostluk ve özgürlük öyküsü.' },
+        { id: 'm2', title: 'The Godfather', kind: 'Film', platform: 'Prime Video', rating: 9.2, year: '1972', sortYear: 1972, genres: ['Suç', 'Dram'], summary: 'Corleone ailesinin liderliğini devralan Michael’ın sinema tarihine geçen dönüşümü.' },
+        { id: 'm3', title: 'The Dark Knight', kind: 'Film', platform: 'Max / BluTV', rating: 9.1, year: '2008', sortYear: 2008, genres: ['Aksiyon', 'Suç', 'Dram'], summary: 'Batman ve Gotham şehrini kaosa sürükleyen Joker arasındaki unutulmaz yüzleşme.' },
+        { id: 'm4', title: 'The Godfather Part II', kind: 'Film', platform: 'Prime Video', rating: 9.0, year: '1974', sortYear: 1974, genres: ['Suç', 'Dram'], summary: 'Genç Vito Corleone’nin yükselişi ile Michael’ın gücünü koruma savaşının paralel anlatısı.' },
+        { id: 'm5', title: 'Schindler\'s List', kind: 'Film', platform: 'Prime Video', rating: 9.0, year: '1993', sortYear: 1993, genres: ['Tarih', 'Dram'], summary: 'İkinci Dünya Savaşı’nda binlerce Yahudi’nin hayatını kurtaran Oskar Schindler’in gerçek hikâyesi.' },
+        { id: 'm6', title: 'The Lord of the Rings: The Return of the King', kind: 'Film', platform: 'Max / BluTV', rating: 9.0, year: '2003', sortYear: 2003, genres: ['Fantastik', 'Macera'], summary: 'Orta Dünya’nın kaderini belirleyen büyük savaş ve Tek Yüzük yolculuğunun finali.' },
+        { id: 'm7', title: 'Dune: Part Two', kind: 'Film', platform: 'Max / BluTV', rating: 9.0, year: '2024', sortYear: 2024, genres: ['Bilim Kurgu', 'Macera'], summary: 'Paul Atreides’in Fremenlerle birleşip Arrakis üzerindeki intikam ve kader yolculuğu.' },
+        { id: 'm8', title: 'The Lord of the Rings: The Fellowship of the Ring', kind: 'Film', platform: 'Max / BluTV', rating: 8.9, year: '2001', sortYear: 2001, genres: ['Fantastik', 'Macera'], summary: 'Tek Yüzük’ü yok etmek için kurulan Yüzük Kardeşliği’nin destansı başlangıcı.' },
+        { id: 'm9', title: 'Inception', kind: 'Film', platform: 'Netflix', rating: 8.8, year: '2010', sortYear: 2010, genres: ['Bilim Kurgu', 'Gerilim'], summary: 'Rüyalara girerek bilinçaltına fikir yerleştirmeye çalışan bir ekibin yüksek riskli görevi.' },
+        { id: 'm10', title: 'Pulp Fiction', kind: 'Film', platform: 'Prime Video', rating: 8.8, year: '1994', sortYear: 1994, genres: ['Suç', 'Dram'], summary: 'Los Angeles’ın yeraltı dünyasında kesişen dört ikonik ve sürükleyici hikâye.' },
+        { id: 'm11', title: 'Forrest Gump', kind: 'Film', platform: 'Prime Video', rating: 8.8, year: '1994', sortYear: 1994, genres: ['Dram', 'Komedi'], summary: 'Saf kalpli Forrest’ın farkında olmadan yakın tarihin dönüm noktalarına tanıklık etmesi.' },
+        { id: 'm12', title: 'Interstellar', kind: 'Film', platform: 'Prime Video', rating: 8.7, year: '2014', sortYear: 2014, genres: ['Bilim Kurgu', 'Dram'], summary: 'İnsanlığın geleceği için solucan deliğinden geçerek yeni yaşanabilir gezegenler arayan ekip.' },
+        { id: 'm13', title: 'The Matrix', kind: 'Film', platform: 'Max / BluTV', rating: 8.7, year: '1999', sortYear: 1999, genres: ['Bilim Kurgu', 'Aksiyon'], summary: 'Gerçek sandığı dünyanın bir simülasyon olduğunu keşfeden Neo’nun uyanışı.' },
+        { id: 'm14', title: 'Parasite', kind: 'Film', platform: 'Prime Video', rating: 8.5, year: '2019', sortYear: 2019, genres: ['Gerilim', 'Dram', 'Komedi'], summary: 'Yoksul bir ailenin zengin bir ailenin hayatına kurnazca sızmasını anlatan Oscar’lı film.' },
+        { id: 'm15', title: 'Whiplash', kind: 'Film', platform: 'Netflix', rating: 8.5, year: '2014', sortYear: 2014, genres: ['Dram', 'Müzik'], summary: 'Genç bir davulcu ile sınırları zorlayan acımasız hocasının gerilim dolu müzik düellosu.' },
+        { id: 'm16', title: 'The Prestige', kind: 'Film', platform: 'Disney+', rating: 8.5, year: '2006', sortYear: 2006, genres: ['Gizem', 'Dram'], summary: '19. yüzyıl Londra’sında iki rakip sihirbazın takıntılı ve karanlık rekabeti.' }
+      ];
+
+      function uid() {
+        return 'u_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+      }
+
+      function escapeHtml(s) {
+        return String(s ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function loadData() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            return {
+              catalog: SEED_CATALOG.map((x) => ({ ...x })),
+              userMeta: {} // id -> { watchlist, watched, myRating, myNote }
+            };
+          }
+          const parsed = JSON.parse(raw);
+          return {
+            catalog: Array.isArray(parsed.catalog) ? parsed.catalog : SEED_CATALOG.map((x) => ({ ...x })),
+            userMeta: parsed.userMeta && typeof parsed.userMeta === 'object' ? parsed.userMeta : {}
+          };
+        } catch (e) {
+          return { catalog: SEED_CATALOG.map((x) => ({ ...x })), userMeta: {} };
+        }
+      }
+
+      function saveData() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ catalog: state.catalog, userMeta: state.userMeta }));
+        } catch (e) {
+          showToast('Veriler kaydedilemedi.', 'error');
+        }
+      }
+
+      const initial = loadData();
+      const state = {
+        catalog: initial.catalog,
+        userMeta: initial.userMeta,
+        tab: 'rankings', // 'rankings' | 'platforms' | 'watchlist' | 'watched'
+        platform: 'Tümü',
+        kind: 'all',
+        genre: '',
+        minRating: 0,
+        sort: 'rating_desc',
+        search: '',
+        activeId: null,
+        pendingConfirm: null
+      };
+
+      const els = {
+        filterSection: document.getElementById('filterSection'),
+        platformChips: document.getElementById('platformChips'),
+        searchInput: document.getElementById('searchInput'),
+        clearSearchBtn: document.getElementById('clearSearchBtn'),
+        genreSelect: document.getElementById('genreSelect'),
+        minRatingSelect: document.getElementById('minRatingSelect'),
+        sortSelect: document.getElementById('sortSelect'),
+        contentArea: document.getElementById('contentArea'),
+        deskWatchBadge: document.getElementById('deskWatchBadge'),
+        mobWatchBadge: document.getElementById('mobWatchBadge'),
+        menuBtn: document.getElementById('menuBtn'),
+        dataMenu: document.getElementById('dataMenu'),
+        exportJsonBtn: document.getElementById('exportJsonBtn'),
+        importJsonInput: document.getElementById('importJsonInput'),
+        resetDataBtn: document.getElementById('resetDataBtn'),
+        addTitleBtn: document.getElementById('addTitleBtn'),
+        mobileAddBtn: document.getElementById('mobileAddBtn'),
+        detailOverlay: document.getElementById('detailOverlay'),
+        closeDetailBtn: document.getElementById('closeDetailBtn'),
+        dKindBadge: document.getElementById('dKindBadge'),
+        dPlatformBadge: document.getElementById('dPlatformBadge'),
+        dTitle: document.getElementById('dTitle'),
+        dYear: document.getElementById('dYear'),
+        detailBody: document.getElementById('detailBody'),
+        dWatchlistBtn: document.getElementById('dWatchlistBtn'),
+        dWatchedBtn: document.getElementById('dWatchedBtn'),
+        dDeleteBtn: document.getElementById('dDeleteBtn'),
+        addModal: document.getElementById('addModal'),
+        closeAddModalBtn: document.getElementById('closeAddModalBtn'),
+        cancelAddModalBtn: document.getElementById('cancelAddModalBtn'),
+        addForm: document.getElementById('addForm'),
+        fTitle: document.getElementById('fTitle'),
+        fKind: document.getElementById('fKind'),
+        fPlatform: document.getElementById('fPlatform'),
+        fRating: document.getElementById('fRating'),
+        fYear: document.getElementById('fYear'),
+        fGenres: document.getElementById('fGenres'),
+        fSummary: document.getElementById('fSummary'),
+        confirmModal: document.getElementById('confirmModal'),
+        confirmTitle: document.getElementById('confirmTitle'),
+        confirmMsg: document.getElementById('confirmMsg'),
+        confirmCancelBtn: document.getElementById('confirmCancelBtn'),
+        confirmOkBtn: document.getElementById('confirmOkBtn'),
+        toastContainer: document.getElementById('toastContainer')
+      };
+
+      function refreshIcons() {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      }
+
+      function getMeta(id) {
+        if (!state.userMeta[id]) {
+          state.userMeta[id] = { watchlist: false, watched: false, myRating: null, myNote: '' };
+        }
+        return state.userMeta[id];
+      }
+
+      function showToast(msg, tone = 'ok') {
+        const cls = tone === 'error' ? 'bg-rose-600' : 'bg-slate-800 border border-slate-700';
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto rounded-xl ${cls} px-4 py-2.5 text-xs font-semibold text-white shadow-xl transition-all duration-200`;
+        el.textContent = msg;
+        els.toastContainer.appendChild(el);
+        setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => el.remove(), 220);
+        }, 2500);
+      }
+
+      function openConfirm(title, msg, onOk) {
+        els.confirmTitle.textContent = title;
+        els.confirmMsg.textContent = msg;
+        state.pendingConfirm = onOk;
+        els.confirmModal.classList.remove('hidden');
+      }
+
+      function closeConfirm() {
+        state.pendingConfirm = null;
+        els.confirmModal.classList.add('hidden');
+      }
+
+      function populateDropdowns() {
+        els.fPlatform.innerHTML = PLATFORMS.map((p) => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+        const allGenres = Array.from(new Set(state.catalog.flatMap((x) => x.genres || []))).sort((a, b) => a.localeCompare(b, 'tr-TR'));
+        const prev = state.genre;
+        els.genreSelect.innerHTML =
+          '<option value="">Tüm Türler</option>' +
+          allGenres.map((g) => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('');
+        els.genreSelect.value = allGenres.includes(prev) ? prev : '';
+      }
+
+      function syncTabsAndFilters() {
+        const wlCount = state.catalog.filter((x) => state.userMeta[x.id]?.watchlist).length;
+        [els.deskWatchBadge, els.mobWatchBadge].forEach((b) => {
+          if (wlCount > 0) {
+            b.textContent = String(wlCount);
+            b.classList.remove('hidden');
+          } else {
+            b.classList.add('hidden');
+          }
+        });
+
+        document.querySelectorAll('.desk-tab').forEach((btn) => {
+          const active = btn.dataset.tab === state.tab;
+          btn.className = `desk-tab inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+            active ? 'bg-amber-400 text-slate-950 shadow-sm' : 'text-slate-300 hover:text-white'
+          }`;
+        });
+
+        document.querySelectorAll('.mob-tab').forEach((btn) => {
+          const active = btn.dataset.tab === state.tab;
+          btn.className = `mob-tab relative flex flex-col items-center gap-0.5 rounded-xl px-3 py-1 text-[11px] font-medium ${
+            active ? 'text-amber-400 font-bold' : 'text-slate-400'
+          }`;
+        });
+
+        document.querySelectorAll('.kind-btn').forEach((btn) => {
+          const active = btn.dataset.kind === state.kind;
+          btn.className = `kind-btn flex-1 rounded-lg py-1.5 text-xs font-semibold transition ${
+            active ? 'bg-amber-400 text-slate-950' : 'text-slate-400 hover:text-white'
+          }`;
+        });
+
+        els.filterSection.classList.toggle('hidden', state.tab === 'platforms');
+        els.clearSearchBtn.classList.toggle('hidden', !state.search);
+      }
+
+      function renderPlatformChips() {
+        const all = ['Tümü', ...PLATFORMS];
+        els.platformChips.innerHTML = all
+          .map((p) => {
+            const active = state.platform === p;
+            const count = p === 'Tümü' ? state.catalog.length : state.catalog.filter((x) => x.platform === p).length;
+            return `
+              <button
+                type="button"
+                data-platform="${escapeHtml(p)}"
+                class="shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+                  active
+                    ? 'border-amber-400 bg-amber-400 text-slate-950'
+                    : 'border-slate-800 bg-slate-900 text-slate-300 hover:border-slate-600 hover:text-white'
+                }"
+              >
+                <span>${escapeHtml(p)}</span>
+                <span class="rounded-full px-1.5 py-0.5 text-[10px] ${active ? 'bg-slate-950/15 text-slate-950' : 'bg-slate-800 text-slate-400'}">${count}</span>
+              </button>
+            `;
+          })
+          .join('');
+      }
+
+      function getFilteredList() {
+        const q = state.search.trim().toLocaleLowerCase('tr-TR');
+        const list = state.catalog.filter((item) => {
+          const meta = state.userMeta[item.id] || {};
+          if (state.tab === 'watchlist' && !meta.watchlist) return false;
+          if (state.tab === 'watched' && !meta.watched) return false;
+          if (state.platform !== 'Tümü' && item.platform !== state.platform) return false;
+          if (state.kind !== 'all' && item.kind !== state.kind) return false;
+          if (state.genre && !(item.genres || []).includes(state.genre)) return false;
+          if (Number(item.rating) < state.minRating) return false;
+          if (q) {
+            const hay = [item.title, item.platform, item.kind, item.year, ...(item.genres || []), item.summary || '']
+              .join(' ')
+              .toLocaleLowerCase('tr-TR');
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        const sorted = list.slice();
+        if (state.sort === 'rating_desc') {
+          sorted.sort((a, b) => b.rating - a.rating || (b.sortYear || 0) - (a.sortYear || 0));
+        } else if (state.sort === 'rating_asc') {
+          sorted.sort((a, b) => a.rating - b.rating);
+        } else if (state.sort === 'year_desc') {
+          sorted.sort((a, b) => (b.sortYear || 0) - (a.sortYear || 0) || b.rating - a.rating);
+        } else if (state.sort === 'title_asc') {
+          sorted.sort((a, b) => a.title.localeCompare(b.title, 'tr-TR'));
+        }
+        return sorted;
+      }
+
+      function renderRankingsView() {
+        const items = getFilteredList();
+        if (!items.length) {
+          return `
+            <div class="rounded-3xl border border-dashed border-slate-700 bg-slate-900/60 px-6 py-16 text-center">
+              <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-800 text-amber-400">
+                <i data-lucide="film" class="h-6 w-6"></i>
+              </div>
+              <h2 class="mt-3 text-sm font-bold text-white">
+                ${
+                  state.tab === 'watchlist'
+                    ? 'İzleme listeniz boş'
+                    : state.tab === 'watched'
+                    ? 'Henüz izlediğiniz yapım işaretlenmemiş'
+                    : 'Filtrelerinize uyan yapım bulunamadı'
+                }
+              </h2>
+              <p class="mt-1 text-xs text-slate-400">
+                ${
+                  state.tab === 'rankings'
+                    ? 'Filtreleri temizleyebilir veya yeni bir dizi/film ekleyebilirsiniz.'
+                    : 'Sıralama sekmesinden yer imi veya onay simgesiyle listenizi doldurabilirsiniz.'
+                }
+              </p>
+            </div>
+          `;
+        }
+
+        const headerLabel =
+          state.tab === 'watchlist'
+            ? 'İzleme Listeniz'
+            : state.tab === 'watched'
+            ? 'İzledikleriniz'
+            : state.platform === 'Tümü'
+            ? 'Tüm Platformlar'
+            : state.platform;
+
+        return `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between px-1">
+              <p class="text-xs font-semibold text-slate-400">
+                <span class="text-white">${escapeHtml(headerLabel)}</span> · ${items.length} yapım listeleniyor
+              </p>
+              <span class="text-[11px] font-medium text-slate-500">IMDb puanına göre</span>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+              ${items
+                .map((item, idx) => {
+                  const meta = state.userMeta[item.id] || {};
+                  const pStyle = PLATFORM_STYLES[item.platform]?.badge || 'bg-slate-800 text-slate-200 border border-slate-700';
+                  const rankCls =
+                    idx === 0
+                      ? 'bg-amber-400 text-slate-950'
+                      : idx === 1
+                      ? 'bg-slate-200 text-slate-950'
+                      : idx === 2
+                      ? 'bg-amber-700 text-amber-100'
+                      : 'bg-slate-800 text-slate-400';
+
+                  return `
+                    <article
+                      data-open-id="${escapeHtml(item.id)}"
+                      class="group flex cursor-pointer items-start gap-3.5 rounded-2xl border border-slate-800 bg-slate-900/90 p-4 transition hover:border-slate-600 hover:bg-slate-900"
+                    >
+                      <!-- Sıra & Puan -->
+                      <div class="flex flex-col items-center gap-2 shrink-0 w-12">
+                        <span class="flex h-7 w-7 items-center justify-center rounded-lg text-xs font-extrabold tabular-nums ${rankCls}">
+                          ${idx + 1}
+                        </span>
+                        <div class="flex items-center gap-1 rounded-lg bg-amber-400/15 px-1.5 py-0.5 text-xs font-extrabold tabular-nums text-amber-300 border border-amber-400/25">
+                          <i data-lucide="star" class="h-3 w-3 fill-amber-400 text-amber-400"></i>
+                          ${Number(item.rating).toFixed(1)}
+                        </div>
+                      </div>
+
+                      <!-- Detay -->
+                      <div class="min-w-0 flex-1 space-y-1.5">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${pStyle}">${escapeHtml(item.platform)}</span>
+                          <span class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-400">${escapeHtml(item.kind)}</span>
+                          <span class="text-[11px] font-medium text-slate-500">${escapeHtml(item.year)}</span>
+                        </div>
+
+                        <h3 class="truncate text-sm font-bold text-white group-hover:text-amber-300 transition sm:text-[15px]">
+                          ${escapeHtml(item.title)}
+                        </h3>
+
+                        <p class="line-clamp-2 text-xs leading-relaxed text-slate-400">${escapeHtml(item.summary || '')}</p>
+
+                        <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                          ${(item.genres || [])
+                            .slice(0, 3)
+                            .map((g) => `<span class="rounded-md bg-slate-800/80 px-2 py-0.5 text-[10px] font-medium text-slate-300">${escapeHtml(g)}</span>`)
+                            .join('')}
+                          ${
+                            meta.myRating
+                              ? `<span class="ml-auto inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">Benim: ${meta.myRating}/10</span>`
+                              : ''
+                          }
+                        </div>
+                      </div>
+
+                      <!-- Hızlı Aksiyonlar -->
+                      <div class="flex flex-col gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          data-toggle-watch="${escapeHtml(item.id)}"
+                          title="İzleme Listem"
+                          class="rounded-lg border p-1.5 transition ${
+                            meta.watchlist
+                              ? 'border-amber-400/50 bg-amber-400/20 text-amber-300'
+                              : 'border-slate-800 bg-slate-950/60 text-slate-500 hover:border-slate-600 hover:text-white'
+                          }"
+                        >
+                          <i data-lucide="bookmark" class="h-4 w-4 ${meta.watchlist ? 'fill-amber-300' : ''}"></i>
+                        </button>
+                        <button
+                          type="button"
+                          data-toggle-watched="${escapeHtml(item.id)}"
+                          title="İzledim"
+                          class="rounded-lg border p-1.5 transition ${
+                            meta.watched
+                              ? 'border-emerald-500/50 bg-emerald-500/20 text-emerald-300'
+                              : 'border-slate-800 bg-slate-950/60 text-slate-500 hover:border-slate-600 hover:text-white'
+                          }"
+                        >
+                          <i data-lucide="check" class="h-4 w-4"></i>
+                        </button>
+                      </div>
+                    </article>
+                  `;
+                })
+                .join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderPlatformsView() {
+        const stats = PLATFORMS.map((p) => {
+          const items = state.catalog.filter((x) => x.platform === p);
+          const avg = items.length ? items.reduce((s, x) => s + Number(x.rating), 0) / items.length : 0;
+          const top = items.slice().sort((a, b) => b.rating - a.rating)[0] || null;
+          const seriesCount = items.filter((x) => x.kind === 'Dizi').length;
+          const movieCount = items.filter((x) => x.kind === 'Film').length;
+          return { platform: p, count: items.length, avg, top, seriesCount, movieCount };
+        }).sort((a, b) => b.avg - a.avg);
+
+        return `
+          <div class="space-y-4">
+            <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-5">
+              <h2 class="text-base font-extrabold text-white">Platform Puan Karşılaştırması</h2>
+              <p class="mt-1 text-xs text-slate-400">Listede yer alan yapımlara göre ortalama IMDb puanları. Bir platforma dokunarak o platformun sıralamasını açabilirsiniz.</p>
+
+              <div class="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+                ${stats
+                  .map((st) => {
+                    const style = PLATFORM_STYLES[st.platform] || { badge: 'bg-slate-800 text-white', bar: 'bg-amber-400' };
+                    const widthPct = Math.max(0, Math.min(100, ((st.avg - 7.5) / 2.5) * 100));
+                    return `
+                      <button
+                        type="button"
+                        data-jump-platform="${escapeHtml(st.platform)}"
+                        class="rounded-2xl border border-slate-800 bg-slate-950/60 p-4 text-left transition hover:border-amber-400/50 hover:bg-slate-950"
+                      >
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="rounded-full px-2.5 py-0.5 text-xs font-bold ${style.badge}">${escapeHtml(st.platform)}</span>
+                          <span class="inline-flex items-center gap-1 text-sm font-extrabold tabular-nums text-amber-300">
+                            <i data-lucide="star" class="h-3.5 w-3.5 fill-amber-400 text-amber-400"></i>
+                            ${st.avg ? st.avg.toFixed(2) : '-'}
+                          </span>
+                        </div>
+
+                        <div class="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-800">
+                          <div class="h-full rounded-full ${style.bar}" style="width: ${widthPct}%"></div>
+                        </div>
+
+                        <div class="mt-3 flex items-center justify-between text-[11px] text-slate-400">
+                          <span>${st.seriesCount} dizi · ${st.movieCount} film</span>
+                          <span>Toplam ${st.count}</span>
+                        </div>
+
+                        ${
+                          st.top
+                            ? `<p class="mt-2 truncate text-[11px] text-slate-300">
+                                <span class="text-slate-500">Zirve:</span> <strong>${escapeHtml(st.top.title)}</strong> (${st.top.rating.toFixed(1)})
+                              </p>`
+                            : ''
+                        }
+                      </button>
+                    `;
+                  })
+                  .join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function render() {
+        syncTabsAndFilters();
+        if (state.tab === 'platforms') {
+          els.contentArea.innerHTML = renderPlatformsView();
+        } else {
+          renderPlatformChips();
+          els.contentArea.innerHTML = renderRankingsView();
+        }
+        refreshIcons();
+      }
+
+      function openDetail(id) {
+        const item = state.catalog.find((x) => x.id === id);
+        if (!item) return;
+        state.activeId = id;
+        const meta = getMeta(id);
+        const pStyle = PLATFORM_STYLES[item.platform]?.badge || 'bg-slate-800 text-slate-200 border border-slate-700';
+
+        els.dKindBadge.textContent = item.kind;
+        els.dPlatformBadge.className = `rounded-full px-2.5 py-0.5 text-[11px] font-bold ${pStyle}`;
+        els.dPlatformBadge.textContent = item.platform;
+        els.dTitle.textContent = item.title;
+        els.dYear.textContent = `${item.year} · ${(item.genres || []).join(', ')}`;
+
+        els.dWatchlistBtn.className = `inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+          meta.watchlist
+            ? 'border-amber-400/60 bg-amber-400/20 text-amber-300'
+            : 'border-slate-700 bg-slate-800 text-white hover:bg-slate-700'
+        }`;
+        els.dWatchlistBtn.innerHTML = `<i data-lucide="bookmark" class="h-3.5 w-3.5 ${meta.watchlist ? 'fill-amber-300' : ''}"></i><span>${meta.watchlist ? 'Listemde' : 'Listeye Ekle'}</span>`;
+
+        els.dWatchedBtn.className = `inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+          meta.watched
+            ? 'border-emerald-500/60 bg-emerald-500/20 text-emerald-300'
+            : 'border-slate-700 bg-slate-800 text-white hover:bg-slate-700'
+        }`;
+        els.dWatchedBtn.innerHTML = `<i data-lucide="check" class="h-3.5 w-3.5"></i><span>${meta.watched ? 'İzlendi' : 'İzledim'}</span>`;
+
+        els.detailBody.innerHTML = `
+          <div class="flex items-center gap-3 rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
+            <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-400 text-slate-950">
+              <span class="text-lg font-extrabold tabular-nums">${Number(item.rating).toFixed(1)}</span>
+            </div>
+            <div>
+              <p class="text-xs font-bold text-white">IMDb Puanı</p>
+              <p class="text-[11px] text-slate-400">10 üzerinden genel izleyici ortalaması</p>
+            </div>
+          </div>
+
+          <p class="text-sm leading-relaxed text-slate-300">${escapeHtml(item.summary || 'Açıklama eklenmemiş.')}</p>
+
+          <div>
+            <p class="mb-2 text-xs font-bold text-slate-300">Kişisel Puanım</p>
+            <div class="flex flex-wrap gap-1.5">
+              ${Array.from({ length: 10 }, (_, i) => i + 1)
+                .map((n) => {
+                  const active = meta.myRating === n;
+                  return `
+                    <button
+                      type="button"
+                      data-my-rating="${n}"
+                      class="h-8 w-8 rounded-lg border text-xs font-bold transition ${
+                        active
+                          ? 'border-amber-400 bg-amber-400 text-slate-950'
+                          : 'border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-500'
+                      }"
+                    >${n}</button>
+                  `;
+                })
+                .join('')}
+            </div>
+          </div>
+
+          <div>
+            <p class="mb-2 text-xs font-bold text-slate-300">Kişisel Notum</p>
+            <textarea
+              id="myNoteArea"
+              rows="3"
+              placeholder="Bölüm notları, tavsiye eden kişi veya yorumunuz..."
+              class="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-xs text-slate-200 focus:border-amber-400 focus:outline-none"
+            >${escapeHtml(meta.myNote || '')}</textarea>
+          </div>
+        `;
+
+        const noteEl = document.getElementById('myNoteArea');
+        noteEl.addEventListener('blur', () => {
+          meta.myNote = noteEl.value;
+          saveData();
+          showToast('Not kaydedildi.');
+        });
+
+        els.detailOverlay.classList.remove('hidden');
+        refreshIcons();
+      }
+
+      function closeDetail() {
+        state.activeId = null;
+        els.detailOverlay.classList.add('hidden');
+      }
+
+      function openAddModal() {
+        els.addForm.reset();
+        els.addModal.classList.remove('hidden');
+        setTimeout(() => els.fTitle.focus(), 40);
+      }
+
+      function closeAddModal() {
+        els.addModal.classList.add('hidden');
+      }
+
+      // Event bağlantıları
+      populateDropdowns();
+
+      document.querySelectorAll('[data-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.tab = btn.dataset.tab;
+          render();
+        });
+      });
+
+      document.querySelectorAll('.kind-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.kind = btn.dataset.kind;
+          render();
+        });
+      });
+
+      els.platformChips.addEventListener('click', (e) => {
+        const chip = e.target.closest('[data-platform]');
+        if (!chip) return;
+        state.platform = chip.dataset.platform;
+        render();
+      });
+
+      els.searchInput.addEventListener('input', (e) => {
+        state.search = e.target.value;
+        render();
+      });
+      els.clearSearchBtn.addEventListener('click', () => {
+        state.search = '';
+        els.searchInput.value = '';
+        render();
+      });
+      els.genreSelect.addEventListener('change', (e) => {
+        state.genre = e.target.value;
+        render();
+      });
+      els.minRatingSelect.addEventListener('change', (e) => {
+        state.minRating = Number(e.target.value) || 0;
+        render();
+      });
+      els.sortSelect.addEventListener('change', (e) => {
+        state.sort = e.target.value;
+        render();
+      });
+
+      els.contentArea.addEventListener('click', (e) => {
+        const jump = e.target.closest('[data-jump-platform]');
+        if (jump) {
+          state.platform = jump.dataset.jumpPlatform;
+          state.tab = 'rankings';
+          render();
+          return;
+        }
+        const wlBtn = e.target.closest('[data-toggle-watch]');
+        if (wlBtn) {
+          e.stopPropagation();
+          const m = getMeta(wlBtn.dataset.toggleWatch);
+          m.watchlist = !m.watchlist;
+          saveData();
+          render();
+          showToast(m.watchlist ? 'İzleme listesine eklendi.' : 'İzleme listesinden çıkarıldı.');
+          return;
+        }
+        const wdBtn = e.target.closest('[data-toggle-watched]');
+        if (wdBtn) {
+          e.stopPropagation();
+          const m = getMeta(wdBtn.dataset.toggleWatched);
+          m.watched = !m.watched;
+          if (m.watched) m.watchlist = false;
+          saveData();
+          render();
+          showToast(m.watched ? 'İzlendi olarak işaretlendi.' : 'İzlenmedi olarak işaretlendi.');
+          return;
+        }
+        const card = e.target.closest('[data-open-id]');
+        if (card) openDetail(card.dataset.openId);
+      });
+
+      // Detay olayları
+      els.closeDetailBtn.addEventListener('click', closeDetail);
+      els.detailOverlay.addEventListener('click', (e) => {
+        if (e.target === els.detailOverlay) closeDetail();
+      });
+      els.detailBody.addEventListener('click', (e) => {
+        const rBtn = e.target.closest('[data-my-rating]');
+        if (!rBtn || !state.activeId) return;
+        const m = getMeta(state.activeId);
+        const val = Number(rBtn.dataset.myRating);
+        m.myRating = m.myRating === val ? null : val;
+        saveData();
+        openDetail(state.activeId);
+        render();
+      });
+      els.dWatchlistBtn.addEventListener('click', () => {
+        if (!state.activeId) return;
+        const m = getMeta(state.activeId);
+        m.watchlist = !m.watchlist;
+        saveData();
+        openDetail(state.activeId);
+        render();
+      });
+      els.dWatchedBtn.addEventListener('click', () => {
+        if (!state.activeId) return;
+        const m = getMeta(state.activeId);
+        m.watched = !m.watched;
+        if (m.watched) m.watchlist = false;
+        saveData();
+        openDetail(state.activeId);
+        render();
+      });
+      els.dDeleteBtn.addEventListener('click', () => {
+        const item = state.catalog.find((x) => x.id === state.activeId);
+        if (!item) return;
+        openConfirm('Yapımı sil', `"${item.title}" listeden kaldırılacak.`, () => {
+          state.catalog = state.catalog.filter((x) => x.id !== item.id);
+          delete state.userMeta[item.id];
+          saveData();
+          populateDropdowns();
+          closeDetail();
+          render();
+          showToast('Yapım silindi.');
+        });
+      });
+
+      // Ekleme modalı
+      els.addTitleBtn.addEventListener('click', openAddModal);
+      els.mobileAddBtn.addEventListener('click', openAddModal);
+      els.closeAddModalBtn.addEventListener('click', closeAddModal);
+      els.cancelAddModalBtn.addEventListener('click', closeAddModal);
+      els.addModal.addEventListener('click', (e) => {
+        if (e.target === els.addModal) closeAddModal();
+      });
+      els.addForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const yearStr = els.fYear.value.trim();
+        const ym = yearStr.match(/\d{4}/);
+        const item = {
+          id: uid(),
+          title: els.fTitle.value.trim(),
+          kind: els.fKind.value,
+          platform: els.fPlatform.value,
+          rating: Math.max(1, Math.min(10, Number(els.fRating.value) || 8.0)),
+          year: yearStr,
+          sortYear: ym ? Number(ym[0]) : 2026,
+          genres: els.fGenres.value.split(',').map((g) => g.trim()).filter(Boolean),
+          summary: els.fSummary.value.trim()
+        };
+        state.catalog.push(item);
+        saveData();
+        populateDropdowns();
+        closeAddModal();
+        state.tab = 'rankings';
+        render();
+        showToast(`"${item.title}" listeye eklendi.`);
+      });
+
+      // Menü / Yedekleme
+      els.menuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        els.dataMenu.classList.toggle('hidden');
+      });
+      document.addEventListener('click', () => els.dataMenu.classList.add('hidden'));
+
+      els.exportJsonBtn.addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify({ catalog: state.catalog, userMeta: state.userMeta }, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'izleme_radari_yedek.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 500);
+        showToast('Yedek dosyası indirildi.');
+      });
+
+      els.importJsonInput.addEventListener('change', (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (!Array.isArray(parsed.catalog)) throw new Error('Geçersiz format');
+            state.catalog = parsed.catalog.filter((x) => x && x.title);
+            state.userMeta = parsed.userMeta && typeof parsed.userMeta === 'object' ? parsed.userMeta : {};
+            saveData();
+            populateDropdowns();
+            render();
+            showToast(`${state.catalog.length} yapım yüklendi.`);
+          } catch (err) {
+            showToast('Yedek dosyası okunamadı.', 'error');
+          } finally {
+            e.target.value = '';
+          }
+        };
+        reader.readAsText(f, 'utf-8');
+      });
+
+      els.resetDataBtn.addEventListener('click', () => {
+        openConfirm('Varsayılan listeye dön', 'Özel eklediğiniz yapımlar ve notlar silinip başlangıç kataloğu yüklenecektir.', () => {
+          state.catalog = SEED_CATALOG.map((x) => ({ ...x }));
+          state.userMeta = {};
+          saveData();
+          populateDropdowns();
+          closeDetail();
+          render();
+          showToast('Varsayılan liste geri yüklendi.');
+        });
+      });
+
+      els.confirmCancelBtn.addEventListener('click', closeConfirm);
+      els.confirmOkBtn.addEventListener('click', () => {
+        const fn = state.pendingConfirm;
+        closeConfirm();
+        if (typeof fn === 'function') fn();
+      });
+      els.confirmModal.addEventListener('click', (e) => {
+        if (e.target === els.confirmModal) closeConfirm();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        if (!els.confirmModal.classList.contains('hidden')) closeConfirm();
+        else if (!els.addModal.classList.contains('hidden')) closeAddModal();
+        else if (!els.detailOverlay.classList.contains('hidden')) closeDetail();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
